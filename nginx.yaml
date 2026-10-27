@@ -38,7 +38,8 @@ data:
       limit_req_zone $binary_remote_addr zone=preview_auth:10m rate=5r/s;
       server {
         listen 8080;
-        root /srv/sites/$site_slug/current;
+        root /srv/sites/$site_slug/releases/$authorized_release;
+        auth_request_set $authorized_release $upstream_http_x_website_release;
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Referrer-Policy same-origin always;
@@ -55,6 +56,7 @@ data:
           proxy_set_header X-Website-Slug $site_slug;
           proxy_set_header X-Website-Mode $website_mode;
           proxy_set_header X-Website-Host $host;
+          proxy_set_header X-Website-Uri $request_uri;
           proxy_set_header Authorization $http_authorization;
         }
         location ~ /\. { deny all; }

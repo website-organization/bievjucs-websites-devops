@@ -20,7 +20,7 @@ data:
         default "";
       }
       map $host $preview_slug {
-        ~^(?<matched_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.secret-webdesign\.de$ $matched_slug;
+        ~^(?<matched_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.bievjucs-websites\.de$ $matched_slug;
         default "";
       }
       map $production_slug $site_slug { "" $preview_slug; default $production_slug; }

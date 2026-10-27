@@ -8,9 +8,9 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
-    - hosts: ["*.secret-webdesign.de"]
+    - hosts: ["*.bievjucs-websites.de"]
   rules:
-    - host: "*.secret-webdesign.de"
+    - host: "*.bievjucs-websites.de"
       http:
         paths:
           - path: /

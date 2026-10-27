@@ -15,6 +15,9 @@ data:
       server_tokens off;
       client_body_temp_path /tmp/client;
       proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
       map $host $production_slug {
         include /etc/nginx/routes/production.map;
         default "";

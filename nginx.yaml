@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: website-nginx
+data:
+  nginx.conf: |
+    worker_processes auto;
+    pid /tmp/nginx.pid;
+    error_log /dev/stderr warn;
+    events { worker_connections 1024; }
+    http {
+      include /etc/nginx/mime.types;
+      default_type application/octet-stream;
+      access_log off;
+      server_tokens off;
+      client_body_temp_path /tmp/client;
+      proxy_temp_path /tmp/proxy;
+      map $host $production_slug {
+        include /etc/nginx/routes/production.map;
+        default "";
+      }
+      map $host $preview_slug {
+        ~^(?<matched_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.secret-webdesign\.de$ $matched_slug;
+        default "";
+      }
+      map $production_slug $site_slug { "" $preview_slug; default $production_slug; }
+      map $production_slug $website_mode { "" preview; default production; }
+      map $production_slug $robots { "" "noindex, nofollow"; default ""; }
+      map "$production_slug:$uri" $website_cache_control {
+        ~^: "private, no-store";
+        ~^[^:]+:/_releases/ "public, max-age=31536000, immutable";
+        default "no-cache";
+      }
+      limit_req_zone $binary_remote_addr zone=preview_auth:10m rate=5r/s;
+      server {
+        listen 8080;
+        root /srv/sites/$site_slug/current;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy same-origin always;
+        add_header X-Robots-Tag $robots always;
+        add_header Cache-Control $website_cache_control always;
+        location = /__health { return 204; }
+        location = /__authorize {
+          internal;
+          limit_req zone=preview_auth burst=10 nodelay;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/api/website/authorize;
+          proxy_pass_request_body off;
+          proxy_set_header Content-Length "";
+          proxy_set_header X-Website-Slug $site_slug;
+          proxy_set_header X-Website-Mode $website_mode;
+          proxy_set_header X-Website-Host $host;
+          proxy_set_header Authorization $http_authorization;
+        }
+        location ~ /\. { deny all; }
+        location ~ "^/_releases/(?<release>[0-9]{12}-[0-9a-f]{40})/(?<asset>.+)$" {
+          auth_request /__authorize;
+          alias /srv/sites/$site_slug/releases/$release/$asset;
+        }
+        location / {
+          auth_request /__authorize;
+          try_files $uri $uri/ =404;
+        }
+      }
+    }

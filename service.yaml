@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: static-websites
+spec:
+  selector: {app: static-websites}
+  ports:
+    - {port: 80, targetPort: 8080}

@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: website-previews
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: ["*.secret-webdesign.de"]
+  rules:
+    - host: "*.secret-webdesign.de"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: static-websites, port: {number: 80}}}

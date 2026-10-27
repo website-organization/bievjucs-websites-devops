@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: static-websites
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: static-websites}
+  template:
+    metadata:
+      labels: {app: static-websites}
+    spec:
+      nodeSelector:
+        website-storage: "true"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.29.3-alpine
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              (
+                previous="$(sha256sum /etc/nginx/project/nginx.conf /etc/nginx/routes/production.map)"
+                while sleep 3; do
+                  current="$(sha256sum /etc/nginx/project/nginx.conf /etc/nginx/routes/production.map)"
+                  if [ "$current" != "$previous" ] && nginx -t -c /etc/nginx/project/nginx.conf; then
+                    nginx -s reload -c /etc/nginx/project/nginx.conf
+                    previous="$current"
+                  fi
+                done
+              ) &
+              exec nginx -c /etc/nginx/project/nginx.conf -g "daemon off;"
+          ports:
+            - {containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /__health, port: 8080}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: websites, mountPath: /srv/sites, readOnly: true}
+            - {name: configuration, mountPath: /etc/nginx/project, readOnly: true}
+            - {name: domains, mountPath: /etc/nginx/routes, readOnly: true}
+            - {name: temporary, mountPath: /tmp}
+      volumes:
+        - name: websites
+          hostPath:
+            path: /srv/website-project/websites
+            type: DirectoryOrCreate
+        - name: configuration
+          configMap: {name: website-nginx}
+        - name: domains
+          configMap: {name: website-domains}
+        - name: temporary
+          emptyDir: {}

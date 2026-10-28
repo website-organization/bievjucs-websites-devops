@@ -64,6 +64,10 @@ data:
           proxy_set_header Authorization $http_authorization;
         }
         location ~ /\. { deny all; }
+        location = /favicon.ico {
+          auth_request /__authorize;
+          try_files $uri =204;
+        }
         location ~ "^/_releases/(?<release>[0-9]{12}-[0-9a-f]{40})/(?<asset>.+)$" {
           auth_request /__authorize;
           alias /srv/sites/$served_slug/releases/$release/$asset;

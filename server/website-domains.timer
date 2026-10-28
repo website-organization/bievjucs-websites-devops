@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh customer domain routes
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=3s
+Unit=website-domains.service
+
+[Install]
+WantedBy=timers.target

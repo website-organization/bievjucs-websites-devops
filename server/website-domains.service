@@ -1,0 +1,29 @@
+[Unit]
+Description=Reconcile customer domain routes from the website DevOps repository
+After=network-online.target k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=website-domains
+Group=website-domains
+UMask=0077
+RuntimeDirectory=website-domains
+RuntimeDirectoryMode=0700
+StateDirectory=website-domains
+StateDirectoryMode=0700
+Environment=KUBECONFIG=/run/website-domains/kubeconfig.json
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=+/usr/bin/python3 /opt/website-project/domains/domain_prepare.py
+ExecStart=/usr/bin/python3 /opt/website-project/domains/domain_controller.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/srv/website-project/domain-status
+

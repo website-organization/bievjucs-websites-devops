@@ -3,6 +3,7 @@ import json
 import re
 
 from artifact_record import artifact_descriptor
+from hosting_capacity import capacity_descriptor
 
 
 class DomainConfigurationError(RuntimeError):
@@ -50,21 +51,34 @@ def parse_registry(entries):
             record = json.loads(content, object_pairs_hook=record_object)
         except (ValueError, UnicodeError):
             raise DomainConfigurationError("Domainregister enthält ungültiges JSON") from None
+        fields = {"version", "generation", "hostname", "enabled"}
+        if isinstance(record, dict) and record.get("version") in {2, 3}:
+            fields |= {"artifact"}
+        if isinstance(record, dict) and record.get("version") == 3:
+            fields |= {"server_id", "capacity"}
         if (
             not isinstance(record, dict)
-            or set(record) != {"version", "generation", "hostname", "enabled"} | ({"artifact"} if record.get("version") == 2 else set())
+            or set(record) != fields
             or type(record["version"]) is not int
-            or record["version"] not in {1, 2}
+            or record["version"] not in {1, 2, 3}
             or type(record["generation"]) is not int
             or not 1 <= record["generation"] <= 9223372036854775807
             or type(record["enabled"]) is not bool
             or not valid_hostname(record["hostname"])
         ):
             raise DomainConfigurationError("Domainregister enthält eine ungültige oder nicht unterstützte Vorgabe")
-        if record["version"] == 2 and (
+        if record["version"] in {2, 3} and (
             record["enabled"] and not artifact_descriptor(record["artifact"]) or not record["enabled"] and record["artifact"] is not None
         ):
             raise DomainConfigurationError("Domainregister benötigt genau das freigegebene produktive Artefakt")
+        if record["version"] == 3 and (
+            not isinstance(record["server_id"], str)
+            or not re.fullmatch(r"server[1-9][0-9]{0,25}", record["server_id"])
+            or (not capacity_descriptor(record["capacity"]) if record["enabled"] else record["capacity"] is not None)
+            or record["enabled"]
+            and record["capacity"]["generation"] != record["generation"]
+        ):
+            raise DomainConfigurationError("Domainregister enthält keine eindeutige Serverbindung und Kapazitätsfreigabe")
         owner = matched[1]
         name = "customer-" + owner[:40]
         if owner in records or name in names or record["enabled"] and record["hostname"] in hosts:

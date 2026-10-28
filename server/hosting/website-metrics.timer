@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh hosting capacity measurements
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=2s
+Unit=website-metrics.service
+
+[Install]
+WantedBy=timers.target

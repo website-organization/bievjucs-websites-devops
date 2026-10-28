@@ -1,0 +1,20 @@
+[Unit]
+Description=Measure hosting filesystem, installed websites and external network counters
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/website-hosting/metrics.conf
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/website-project/domains/hosting_metrics.py
+TimeoutStartSec=20
+UMask=0022
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/srv/website-project/hosting-metrics

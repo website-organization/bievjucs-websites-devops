@@ -56,6 +56,8 @@ def save_status(directory, owner, record, commit, status):
         "enabled": record["enabled"],
         "status": status,
     }
+    if record.get("version") == 3:
+        result["server_id"] = record["server_id"]
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", dir=root, prefix=".status-", delete=False) as output:

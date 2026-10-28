@@ -5,7 +5,7 @@ import stat
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from domain_registry import DomainConfigurationError, valid_hostname
+from domain_registry import DomainConfigurationError, record_digest, valid_hostname
 from domain_status import read_status, save_status, verify_generation
 from production_transfer import receive_artifact
 
@@ -80,6 +80,10 @@ def write_routes(path, routes):
 def reconcile_files(records, commit, directory, routing_directory, artifact_state=None):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise DomainConfigurationError("Domainabgleich benötigt einen eindeutigen Commit")
+    server = os.environ.get("HOSTING_SERVER_ID", "server1")
+    if not re.fullmatch(r"server[1-9][0-9]{0,25}", server):
+        raise DomainConfigurationError("Stabile produktive Hosting-Server-ID fehlt")
+    records = {owner: record for owner, record in records.items() if record.get("server_id", "server1") == server}
     path = route_file(routing_directory)
     managed = current_routes(path)
     for owner, record in records.items():
@@ -87,9 +91,9 @@ def reconcile_files(records, commit, directory, routing_directory, artifact_stat
     for record in records.values():
         if record["enabled"]:
             storage = os.environ.get("DOMAIN_PRODUCTION_STORAGE_DIRECTORY")
-            if not storage or not artifact_state or record.get("version") != 2:
+            if not storage or not artifact_state or record.get("version") not in {2, 3}:
                 raise DomainConfigurationError("Produktive Route benötigt getrennten Speicher und einen Artefaktnachweis")
-            receive_artifact(record["artifact"], storage, artifact_state)
+            receive_artifact(record["artifact"], storage, artifact_state, record.get("capacity"), record_digest(record))
     routes = {"customer-" + owner: domain_route(record["hostname"]) for owner, record in records.items() if record["enabled"]}
     write_routes(path, routes)
     for owner, record in records.items():

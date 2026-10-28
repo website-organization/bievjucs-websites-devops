@@ -34,7 +34,19 @@ def tree_manifest(directory):
     return records
 
 
-def extract_archive(archive, destination, artifact):
+def archive_manifest(package, members):
+    files = {}
+    for member in members:
+        if member.isfile():
+            digest = hashlib.sha256()
+            with package.extractfile(member) as source:
+                for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            files[member.name] = digest.hexdigest()
+    return files
+
+
+def extract_archive(archive, destination, artifact, verify_existing=False):
     if archive.stat().st_size > 300 * 1024 * 1024 or file_digest(archive) != artifact["archive_sha256"]:
         raise DomainConfigurationError("Produktives Artefakt hat nicht die freigegebene Prüfsumme")
     with tarfile.open(archive, "r:") as package:
@@ -55,7 +67,9 @@ def extract_archive(archive, destination, artifact):
             ):
                 raise DomainConfigurationError("Produktives Archiv enthält unzulässige Pfade, Dateitypen oder Größen")
             names.add(member.name)
-        for member in members:
+        if verify_existing and tree_manifest(destination) != archive_manifest(package, members):
+            raise DomainConfigurationError("Bestehende produktive Website-Version stimmt nicht mit dem freigegebenen Archiv überein")
+        for member in [] if verify_existing else members:
             target = destination / member.name
             target.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
             if member.isdir():

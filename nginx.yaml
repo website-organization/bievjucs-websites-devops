@@ -37,7 +37,8 @@ data:
         ~^[^:]+:/_releases/ "public, max-age=31536000, immutable";
         default "no-cache";
       }
-      limit_req_zone $auth_rate_key zone=website_preview_auth:10m rate=5r/s;
+      limit_req_zone $auth_rate_key zone=website_preview_auth:10m rate=30r/s;
+      limit_req_zone $auth_rate_key zone=website_preview_login:10m rate=5r/s;
       server {
         listen 8080;
         root /srv/sites/$served_slug/releases/$authorized_release;
@@ -51,9 +52,18 @@ data:
         add_header Content-Encoding $media_content_encoding always;
         add_header Cache-Control $website_cache_control always;
         location = /__health { return 204; }
+        error_page 401 403 = /__preview/login;
+        location = /__preview/login {
+          limit_req zone=website_preview_login burst=20 nodelay;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/login;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Website-Slug $preview_slug;
+        }
         location = /__authorize {
           internal;
-          limit_req zone=website_preview_auth burst=10 nodelay;
+          limit_req zone=website_preview_auth burst=100 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/api/website/authorize;
           proxy_pass_request_body off;
           proxy_set_header Content-Length "";

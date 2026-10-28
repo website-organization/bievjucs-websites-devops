@@ -1,0 +1,29 @@
+[Unit]
+Description=Reconcile customer domain routes from the website DevOps repository
+After=network-online.target website-traefik.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=website-domains
+Group=website-domains
+UMask=0077
+RuntimeDirectory=website-domains
+RuntimeDirectoryMode=0700
+StateDirectory=website-domains
+StateDirectoryMode=0700
+LoadCredential=git-credentials.json:/etc/website-domains/git-credentials.json
+Environment=DOMAIN_ROUTING_DIRECTORY=/var/lib/website-routing
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/website-project/domains/domain_controller.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/srv/website-project/domain-status /var/lib/website-routing
+ReadOnlyPaths=/var/lib/website-routing/preview.yaml

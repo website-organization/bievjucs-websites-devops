@@ -1,0 +1,21 @@
+http:
+  routers:
+    website-preview:
+      entryPoints: [websecure]
+      rule: 'HostRegexp(`^[a-z0-9]+(?:-[a-z0-9]+)*\.bievjucs-websites\.de$`)'
+      priority: 10
+      service: website-origin
+      tls:
+        certResolver: le-dns
+        domains:
+          - main: bievjucs-websites.de
+            sans: ["*.bievjucs-websites.de"]
+  services:
+    website-origin:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

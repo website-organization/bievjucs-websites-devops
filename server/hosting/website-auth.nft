@@ -1,0 +1,9 @@
+table inet website_auth {
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid "nginx" ip daddr 127.0.0.0/8 accept
+    meta skuid "nginx" ip6 daddr ::1 accept
+    meta skuid "nginx" ip daddr 31.70.152.194 tcp dport 443 accept
+    meta skuid "nginx" reject with icmpx type admin-prohibited
+  }
+}

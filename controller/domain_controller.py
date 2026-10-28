@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+from domain_files import reconcile_files
 from domain_reconcile import reconcile_domains
 from domain_registry import DomainConfigurationError, parse_registry
 from domain_repository import repository_snapshot
@@ -28,7 +29,8 @@ def synchronize(state_directory, status_directory, credential_file):
         marker = root / "last-commit"
         previous = marker.read_text().strip() if marker.exists() else None
         commit, records = repository_snapshot(root / "repository.git", credential_file, previous)
-        result = reconcile_domains(records, commit, status_directory)
+        routing = os.environ.get("DOMAIN_ROUTING_DIRECTORY")
+        result = reconcile_files(records, commit, status_directory, routing) if routing else reconcile_domains(records, commit, status_directory)
         if not result["failed"]:
             temporary = root / ".next-commit"
             temporary.write_text(commit + "\n")
@@ -41,7 +43,8 @@ if __name__ == "__main__":
         if sys.argv[1:] == ["check"]:
             print(json.dumps({"valid_domain_records": len(local_registry(Path.cwd()))}))
         elif not sys.argv[1:]:
-            result = synchronize("/var/lib/website-domains", "/srv/website-project/domain-status", "/run/website-domains/git-credentials.json")
+            credentials = Path(os.environ.get("CREDENTIALS_DIRECTORY", "/run/website-domains")) / "git-credentials.json"
+            result = synchronize("/var/lib/website-domains", "/srv/website-project/domain-status", credentials)
             print(json.dumps(result))
             raise SystemExit(1 if result["failed"] else 0)
         else:

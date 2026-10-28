@@ -1,0 +1,12 @@
+[Unit]
+Description=Restrict website Nginx outbound traffic to the Dashboard authorization endpoint
+Before=nginx.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/sbin/nft -f /etc/website-traefik/website-auth.nft
+ExecStop=/usr/sbin/nft delete table inet website_auth
+
+[Install]
+WantedBy=multi-user.target

@@ -16,6 +16,7 @@ LoadCredential=git-credentials.json:/etc/website-domains/git-credentials.json
 LoadCredential=preview-export-key:/etc/website-domains/preview-export-key
 Environment=DOMAIN_ROUTING_DIRECTORY=/var/lib/website-routing
 Environment=DOMAIN_PRODUCTION_STORAGE_DIRECTORY=/srv/website-project/production-websites
+EnvironmentFile=-/etc/website-hosting/metrics.conf
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 /opt/website-project/domains/domain_controller.py
 TimeoutStartSec=180

@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 from artifact_record import artifact_descriptor
 from domain_registry import DomainConfigurationError
+from hosting_capacity import check_activation_capacity, verify_authorization, verify_capacity
 from production_archive import extract_archive, tree_manifest
 
 
@@ -37,7 +38,7 @@ def saved_artifact(path, artifact, release):
     return True
 
 
-def receive_artifact(artifact, storage, state):
+def receive_artifact(artifact, storage, state, capacity=None, record_sha256=None):
     if not artifact_descriptor(artifact):
         raise DomainConfigurationError("Vollständiger produktiver Artefaktnachweis erforderlich")
     root = owned_directory(Path(storage))
@@ -49,6 +50,10 @@ def receive_artifact(artifact, storage, state):
     manifest = manifests / (artifact["slug"] + "-" + name + ".json")
     if saved_artifact(manifest, artifact, release):
         return
+    recovering = release.exists() or release.is_symlink()
+    if recovering:
+        tree_manifest(release)
+    verify_capacity(capacity, root, artifact["slug"], record_sha256, recovering)
     incoming = owned_directory(root / ".incoming", 0o700)
     with TemporaryDirectory(prefix="artifact-", dir=incoming) as temporary:
         working = Path(temporary)
@@ -60,9 +65,14 @@ def receive_artifact(artifact, storage, state):
         result = subprocess.run(command, input=f'get "{remote}" "{archive}"\n', text=True, capture_output=True, timeout=90)
         if result.returncode:
             raise DomainConfigurationError("Freigegebenes Artefakt konnte nicht per gepinntem SFTP übernommen werden")
-        extracted = working / "release"
-        extracted.mkdir(mode=0o755)
-        files = extract_archive(archive, extracted, artifact)
+        extracted = release if recovering else working / "release"
+        if not recovering:
+            extracted.mkdir(mode=0o755)
+        files = extract_archive(archive, extracted, artifact, verify_existing=recovering)
+        if sum(path.stat().st_size for path in extracted.rglob("*") if path.is_file()) > capacity["artifact_bytes"]:
+            raise DomainConfigurationError("Übertragenes Artefakt überschreitet die reservierte Dateigröße")
+        verify_authorization(capacity, record_sha256)
+        check_activation_capacity(capacity, root)
         if release.exists() or release.is_symlink():
             if tree_manifest(release) != files:
                 raise DomainConfigurationError("Bestehende produktive Website-Version darf nicht überschrieben werden")

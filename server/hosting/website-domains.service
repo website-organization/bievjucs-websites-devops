@@ -13,10 +13,12 @@ RuntimeDirectoryMode=0700
 StateDirectory=website-domains
 StateDirectoryMode=0700
 LoadCredential=git-credentials.json:/etc/website-domains/git-credentials.json
+LoadCredential=preview-export-key:/etc/website-domains/preview-export-key
 Environment=DOMAIN_ROUTING_DIRECTORY=/var/lib/website-routing
+Environment=DOMAIN_PRODUCTION_STORAGE_DIRECTORY=/srv/website-project/production-websites
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 /opt/website-project/domains/domain_controller.py
-TimeoutStartSec=90
+TimeoutStartSec=180
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
@@ -25,5 +27,5 @@ ProtectSystem=strict
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-ReadWritePaths=/srv/website-project/domain-status /var/lib/website-routing
-ReadOnlyPaths=/var/lib/website-routing/preview.yaml
+ReadWritePaths=/srv/website-project/domain-status /var/lib/website-routing /srv/website-project/production-websites
+ReadOnlyPaths=/var/lib/website-routing/origin.yaml

@@ -1,0 +1,10 @@
+http:
+  services:
+    website-origin:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 from domain_registry import DomainConfigurationError, valid_hostname
 from domain_status import read_status, save_status, verify_generation
+from production_transfer import receive_artifact
 
 
 def domain_route(hostname):
@@ -76,13 +77,19 @@ def write_routes(path, routes):
             temporary.unlink()
 
 
-def reconcile_files(records, commit, directory, routing_directory):
+def reconcile_files(records, commit, directory, routing_directory, artifact_state=None):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise DomainConfigurationError("Domainabgleich benötigt einen eindeutigen Commit")
     path = route_file(routing_directory)
     managed = current_routes(path)
     for owner, record in records.items():
         verify_generation(directory, owner, record)
+    for record in records.values():
+        if record["enabled"]:
+            storage = os.environ.get("DOMAIN_PRODUCTION_STORAGE_DIRECTORY")
+            if not storage or not artifact_state or record.get("version") != 2:
+                raise DomainConfigurationError("Produktive Route benötigt getrennten Speicher und einen Artefaktnachweis")
+            receive_artifact(record["artifact"], storage, artifact_state)
     routes = {"customer-" + owner: domain_route(record["hostname"]) for owner, record in records.items() if record["enabled"]}
     write_routes(path, routes)
     for owner, record in records.items():

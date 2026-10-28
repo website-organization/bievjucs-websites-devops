@@ -30,7 +30,9 @@ def synchronize(state_directory, status_directory, credential_file):
         previous = marker.read_text().strip() if marker.exists() else None
         commit, records = repository_snapshot(root / "repository.git", credential_file, previous)
         routing = os.environ.get("DOMAIN_ROUTING_DIRECTORY")
-        result = reconcile_files(records, commit, status_directory, routing) if routing else reconcile_domains(records, commit, status_directory)
+        result = (
+            reconcile_files(records, commit, status_directory, routing, root) if routing else reconcile_domains(records, commit, status_directory)
+        )
         if not result["failed"]:
             temporary = root / ".next-commit"
             temporary.write_text(commit + "\n")

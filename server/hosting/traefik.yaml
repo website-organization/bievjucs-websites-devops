@@ -19,12 +19,5 @@ certificatesResolvers:
       email: bievjucs.websites@gmail.com
       storage: /var/lib/website-traefik/acme.json
       httpChallenge: {entryPoint: web}
-  le-dns:
-    acme:
-      email: bievjucs.websites@gmail.com
-      storage: /var/lib/website-traefik/acme-dns.json
-      dnsChallenge:
-        provider: eurodns
-        resolvers: ["1.1.1.1:53", "8.8.8.8:53"]
 log:
   level: WARN

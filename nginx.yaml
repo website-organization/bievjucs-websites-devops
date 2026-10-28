@@ -37,7 +37,7 @@ data:
         ~^[^:]+:/_releases/ "public, max-age=31536000, immutable";
         default "no-cache";
       }
-      limit_req_zone $auth_rate_key zone=preview_auth:10m rate=5r/s;
+      limit_req_zone $auth_rate_key zone=website_preview_auth:10m rate=5r/s;
       server {
         listen 8080;
         root /srv/sites/$served_slug/releases/$authorized_release;
@@ -53,7 +53,7 @@ data:
         location = /__health { return 204; }
         location = /__authorize {
           internal;
-          limit_req zone=preview_auth burst=10 nodelay;
+          limit_req zone=website_preview_auth burst=10 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/api/website/authorize;
           proxy_pass_request_body off;
           proxy_set_header Content-Length "";

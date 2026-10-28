@@ -27,19 +27,23 @@ data:
         default "";
       }
       map $production_slug $site_slug { "" $preview_slug; default $production_slug; }
-      map $production_slug $website_mode { "" preview; default production; }
-      map $production_slug $robots { "" "noindex, nofollow"; default ""; }
+      map $preview_slug $website_mode { "" production; default preview; }
+      map $website_mode $robots { preview "noindex, nofollow"; default ""; }
+      map $authorized_slug $served_slug { volatile; "" $site_slug; default $authorized_slug; }
+      map $website_mode $auth_rate_key { preview $binary_remote_addr; default ""; }
       map "$status:$uri" $media_content_encoding { ~*^(?:200|206|304):.*\.svgz$ gzip; default ""; }
-      map "$production_slug:$uri" $website_cache_control {
-        ~^: "private, no-store";
+      map "$website_mode:$uri" $website_cache_control {
+        ~^preview: "private, no-store";
         ~^[^:]+:/_releases/ "public, max-age=31536000, immutable";
         default "no-cache";
       }
-      limit_req_zone $binary_remote_addr zone=preview_auth:10m rate=5r/s;
+      limit_req_zone $auth_rate_key zone=preview_auth:10m rate=5r/s;
       server {
         listen 8080;
-        root /srv/sites/$site_slug/releases/$authorized_release;
+        root /srv/sites/$served_slug/releases/$authorized_release;
         auth_request_set $authorized_release $upstream_http_x_website_release;
+        auth_request_set $authorized_slug $upstream_http_x_website_slug;
+        add_header X-Website-Release $authorized_release always;
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options SAMEORIGIN always;
         add_header Referrer-Policy same-origin always;
@@ -62,7 +66,7 @@ data:
         location ~ /\. { deny all; }
         location ~ "^/_releases/(?<release>[0-9]{12}-[0-9a-f]{40})/(?<asset>.+)$" {
           auth_request /__authorize;
-          alias /srv/sites/$site_slug/releases/$release/$asset;
+          alias /srv/sites/$served_slug/releases/$release/$asset;
         }
         location / {
           auth_request /__authorize;

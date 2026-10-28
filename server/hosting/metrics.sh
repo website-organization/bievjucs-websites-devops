@@ -22,6 +22,11 @@ for directory in /etc/website-hosting /opt/website-project/domains /srv/website-
     test ! -L "$directory"
     install -d -m 0755 -o root -g root "$directory"
 done
+if test "$server_id" = dashboard && command -v selinuxenabled >/dev/null && selinuxenabled; then
+    semanage fcontext -a -t container_file_t '/srv/website-project/hosting-metrics(/.*)?' \
+        || semanage fcontext -m -t container_file_t '/srv/website-project/hosting-metrics(/.*)?'
+    restorecon -RF /srv/website-project/hosting-metrics
+fi
 install -m 0644 -o root -g root "$source_directory/controller/hosting_metrics.py" /opt/website-project/domains/hosting_metrics.py
 cat > /etc/website-hosting/metrics.conf <<CONFIGURATION
 HOSTING_SERVER_ID=$server_id

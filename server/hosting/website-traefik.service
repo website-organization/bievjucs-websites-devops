@@ -9,7 +9,6 @@ User=website-traefik
 Group=website-traefik
 StateDirectory=website-traefik
 StateDirectoryMode=0700
-EnvironmentFile=/etc/website-traefik/eurodns.env
 ExecStart=/usr/local/bin/traefik --configFile=/etc/website-traefik/traefik.yaml
 Restart=on-failure
 RestartSec=5s

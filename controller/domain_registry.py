@@ -2,6 +2,8 @@ import hashlib
 import json
 import re
 
+from artifact_record import artifact_descriptor
+
 
 class DomainConfigurationError(RuntimeError):
     pass
@@ -50,15 +52,19 @@ def parse_registry(entries):
             raise DomainConfigurationError("Domainregister enthält ungültiges JSON") from None
         if (
             not isinstance(record, dict)
-            or set(record) != {"version", "generation", "hostname", "enabled"}
+            or set(record) != {"version", "generation", "hostname", "enabled"} | ({"artifact"} if record.get("version") == 2 else set())
             or type(record["version"]) is not int
-            or record["version"] != 1
+            or record["version"] not in {1, 2}
             or type(record["generation"]) is not int
             or not 1 <= record["generation"] <= 9223372036854775807
             or type(record["enabled"]) is not bool
             or not valid_hostname(record["hostname"])
         ):
             raise DomainConfigurationError("Domainregister enthält eine ungültige oder nicht unterstützte Vorgabe")
+        if record["version"] == 2 and (
+            record["enabled"] and not artifact_descriptor(record["artifact"]) or not record["enabled"] and record["artifact"] is not None
+        ):
+            raise DomainConfigurationError("Domainregister benötigt genau das freigegebene produktive Artefakt")
         owner = matched[1]
         name = "customer-" + owner[:40]
         if owner in records or name in names or record["enabled"] and record["hostname"] in hosts:

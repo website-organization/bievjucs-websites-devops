@@ -13,16 +13,20 @@ usermod --lock website-traefik
 usermod --lock website-domains
 install -d -m 0755 -o root -g root /srv/website-project /opt/website-project/domains
 install -d -m 0750 -o root -g website-traefik /etc/website-traefik
-install -d -m 0700 -o root -g root /etc/website-domains
+install -d -m 0755 -o root -g root /etc/website-domains
+install -d -m 0755 -o root -g root /etc/nginx/website-transition
+install -m 0644 -o root -g root "$source_directory/server/hosting/preview-export.conf" /etc/website-domains/preview-export.conf
+install -d -m 0755 -o website-domains -g website-domains /srv/website-project/production-websites
 install -d -m 0700 -o website-traefik -g website-traefik /var/lib/website-traefik
 install -d -m 0700 -o website-domains -g website-domains /var/lib/website-domains
 install -d -m 0755 -o website-domains -g website-domains /srv/website-project/domain-status /var/lib/website-routing
-for module in domain_registry domain_status domain_reconcile domain_files domain_git_credentials domain_repository domain_controller; do
+for module in domain_registry domain_status domain_reconcile domain_files domain_git_credentials domain_repository \
+    domain_controller artifact_record production_archive production_transfer; do
     install -m 0644 -o root -g root "$source_directory/controller/$module.py" "/opt/website-project/domains/$module.py"
 done
 install -m 0644 -o root -g root "$source_directory/server/hosting/nginx.conf" /etc/nginx/nginx.conf
 install -m 0644 -o root -g root "$source_directory/server/hosting/traefik.yaml" /etc/website-traefik/traefik.yaml
-install -m 0644 -o root -g root "$source_directory/server/hosting/preview.yaml" /var/lib/website-routing/preview.yaml
+install -m 0644 -o root -g root "$source_directory/server/hosting/origin.yaml" /var/lib/website-routing/origin.yaml
 for service in website-traefik website-domains website-auth-network; do
     install -m 0644 -o root -g root "$source_directory/server/hosting/$service.service" "/etc/systemd/system/$service.service"
 done
@@ -38,8 +42,8 @@ printf '%s  %s\n' 52cd039a34258dd61c617a95d69252bc6bcae27c520f338186c31c7fef8f63
 tar -xzf "$archive" -C /usr/local/bin traefik
 chown root:root /usr/local/bin/traefik
 chmod 0755 /usr/local/bin/traefik
-semanage fcontext -a -t httpd_sys_content_t '/srv/website-project/websites(/.*)?' \
-    || semanage fcontext -m -t httpd_sys_content_t '/srv/website-project/websites(/.*)?'
+semanage fcontext -a -t httpd_sys_content_t '/srv/website-project/production-websites(/.*)?' \
+    || semanage fcontext -m -t httpd_sys_content_t '/srv/website-project/production-websites(/.*)?'
 checkmodule -M -m -o /root/website_auth.mod "$source_directory/server/hosting/website_auth.te"
 semodule_package -o /root/website_auth.pp -m /root/website_auth.mod
 semodule -i /root/website_auth.pp

@@ -45,7 +45,7 @@ def published_slugs(directory):
         raise ValueError("Vorhandener Vorschau-Speicher erforderlich")
     values = []
     for site in sorted(root.iterdir()):
-        if site.name.startswith("."):
+        if site.name.startswith(".") or site.name in {"target-mock-site-01-original", "target-mock-site-02-original"}:
             continue
         preview_ingress(site.name)
         if site.is_symlink() or not site.is_dir():

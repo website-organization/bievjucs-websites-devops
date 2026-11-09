@@ -13,16 +13,24 @@ data:
       default_type application/octet-stream;
       access_log off;
       server_tokens off;
+      map_hash_bucket_size 512;
+      server_names_hash_bucket_size 512;
       client_body_temp_path /tmp/client;
       proxy_temp_path /tmp/proxy;
       fastcgi_temp_path /tmp/fastcgi;
       uwsgi_temp_path /tmp/uwsgi;
       scgi_temp_path /tmp/scgi;
+      map $host $mock_original_slug {
+        target-mock-site-01-original.bievjucs-websites.de target-mock-site-01-original;
+        target-mock-site-02-original.bievjucs-websites.de target-mock-site-02-original;
+        default "";
+      }
       map $host $production_slug {
         include /etc/nginx/routes/production.map;
         default "";
       }
       map $host $preview_slug {
+        ~^vorschau\.(?<nested_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.bievjucs-websites\.de$ $nested_slug;
         ~^(?<matched_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.bievjucs-websites\.de$ $matched_slug;
         default "";
       }
@@ -61,6 +69,18 @@ data:
           proxy_set_header X-Forwarded-Proto https;
           proxy_set_header X-Website-Slug $preview_slug;
         }
+        location = /__preview/enter {
+          limit_req zone=website_preview_login burst=20 nodelay;
+          proxy_hide_header Referrer-Policy;
+          add_header Referrer-Policy no-referrer always;
+          add_header Cache-Control "private, no-store" always;
+          add_header X-Content-Type-Options nosniff always;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/enter;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Website-Slug $preview_slug;
+        }
         location = /__authorize {
           internal;
           limit_req zone=website_preview_auth burst=100 nodelay;
@@ -84,6 +104,22 @@ data:
         }
         location / {
           auth_request /__authorize;
+          try_files $uri $uri/ =404;
+        }
+      }
+      server {
+        listen 8080;
+        server_name target-mock-site-01-original.bievjucs-websites.de target-mock-site-02-original.bievjucs-websites.de;
+        root /srv/sites/$mock_original_slug/current;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy same-origin always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-store" always;
+        location ~ /\. { deny all; }
+        location ~ "^/_releases/(?<original_release>[0-9]{12}-[0-9a-f]{40})/(?<original_asset>.+)$" {
+          alias /srv/sites/$mock_original_slug/releases/$original_release/$original_asset;
+        }
+        location / {
           try_files $uri $uri/ =404;
         }
       }

@@ -1,0 +1,24 @@
+[Unit]
+Description=Reconcile HTTPS ingress for published dashboard previews
+After=network-online.target k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=website-previews
+Group=website-previews
+UMask=0077
+RuntimeDirectory=website-preview-routes
+RuntimeDirectoryMode=0700
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=+/usr/bin/python3 /opt/website-project/previews/preview_prepare.py
+ExecStart=/usr/bin/python3 /opt/website-project/previews/preview_routes.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

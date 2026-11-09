@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh published dashboard preview ingress
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=15s
+AccuracySec=1s
+Unit=website-preview-routes.service
+
+[Install]
+WantedBy=timers.target

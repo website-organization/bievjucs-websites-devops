@@ -23,6 +23,7 @@ data:
         default "";
       }
       map $host $preview_slug {
+        ~^vorschau\.(?<nested_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.bievjucs-websites\.de$ $nested_slug;
         ~^(?<matched_slug>[a-z0-9]+(?:-[a-z0-9]+)*)\.bievjucs-websites\.de$ $matched_slug;
         default "";
       }
@@ -56,6 +57,18 @@ data:
         location = /__preview/login {
           limit_req zone=website_preview_login burst=20 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/login;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Website-Slug $preview_slug;
+        }
+        location = /__preview/enter {
+          limit_req zone=website_preview_login burst=20 nodelay;
+          proxy_hide_header Referrer-Policy;
+          add_header Referrer-Policy no-referrer always;
+          add_header Cache-Control "private, no-store" always;
+          add_header X-Content-Type-Options nosniff always;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/enter;
           proxy_set_header Host $host;
           proxy_set_header X-Forwarded-Host $host;
           proxy_set_header X-Forwarded-Proto https;

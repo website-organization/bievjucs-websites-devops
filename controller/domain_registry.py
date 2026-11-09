@@ -37,7 +37,10 @@ def valid_hostname(hostname):
         and re.fullmatch(r"[a-z][a-z0-9-]*", labels[-1])
         and labels[-1] not in {"localhost", "local", "internal", "invalid", "test", "example", "onion"}
         and hostname != "bievjucs-websites.de"
-        and not hostname.endswith(".bievjucs-websites.de")
+        and (
+            not hostname.endswith(".bievjucs-websites.de")
+            or hostname in {"live-target-mock-site-01.bievjucs-websites.de", "live-target-mock-site-02.bievjucs-websites.de"}
+        )
     )
 
 

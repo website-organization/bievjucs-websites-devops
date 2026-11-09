@@ -21,7 +21,7 @@ install -d -m 0700 -o website-traefik -g website-traefik /var/lib/website-traefi
 install -d -m 0700 -o website-domains -g website-domains /var/lib/website-domains
 install -d -m 0755 -o website-domains -g website-domains /srv/website-project/domain-status /var/lib/website-routing
 for module in domain_registry domain_status domain_reconcile domain_files domain_git_credentials domain_repository \
-    domain_controller artifact_record production_archive production_transfer hosting_capacity hosting_metrics; do
+    domain_controller artifact_record production_archive production_transfer hosting_capacity hosting_metrics mock_retirement; do
     install -m 0644 -o root -g root "$source_directory/controller/$module.py" "/opt/website-project/domains/$module.py"
 done
 install -m 0644 -o root -g root "$source_directory/server/hosting/nginx.conf" /etc/nginx/nginx.conf

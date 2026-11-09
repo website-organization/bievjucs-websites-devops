@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 from domain_registry import DomainConfigurationError, record_digest, valid_hostname
 from domain_status import read_status, save_status, verify_generation
+from mock_retirement import retire_disabled_mocks
 from production_transfer import receive_artifact
 
 
@@ -96,6 +97,9 @@ def reconcile_files(records, commit, directory, routing_directory, artifact_stat
             receive_artifact(record["artifact"], storage, artifact_state, record.get("capacity"), record_digest(record))
     routes = {"customer-" + owner: domain_route(record["hostname"]) for owner, record in records.items() if record["enabled"]}
     write_routes(path, routes)
+    storage = os.environ.get("DOMAIN_PRODUCTION_STORAGE_DIRECTORY")
+    if storage and artifact_state:
+        retire_disabled_mocks(records, storage, artifact_state)
     for owner, record in records.items():
         save_status(directory, owner, record, commit, "APPLIED")
     for owner, hostname in managed.items():

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from artifact_record import artifact_descriptor
 from domain_registry import DomainConfigurationError
 from hosting_capacity import check_activation_capacity, verify_authorization, verify_capacity
-from production_archive import extract_archive, tree_manifest
+from production_archive import extract_archive, publication_directories, tree_manifest
 
 
 def owned_directory(path, mode=0o755):
@@ -17,6 +17,7 @@ def owned_directory(path, mode=0o755):
     metadata = path.stat()
     if not path.is_dir() or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o022:
         raise DomainConfigurationError("Produktiver Speicher benötigt geschützte eigene Verzeichnisse")
+    path.chmod(mode)
     return path
 
 
@@ -49,6 +50,7 @@ def receive_artifact(artifact, storage, state, capacity=None, record_sha256=None
     manifests = owned_directory(Path(state) / "artifacts", 0o700)
     manifest = manifests / (artifact["slug"] + "-" + name + ".json")
     if saved_artifact(manifest, artifact, release):
+        publication_directories(release)
         return
     recovering = release.exists() or release.is_symlink()
     if recovering:

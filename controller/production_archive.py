@@ -34,6 +34,16 @@ def tree_manifest(directory):
     return records
 
 
+def publication_directories(directory):
+    paths = [directory, *(path for path in directory.rglob("*") if path.is_dir())]
+    for path in paths:
+        metadata = path.lstat()
+        if not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != os.geteuid() or metadata.st_mode & 0o022:
+            raise DomainConfigurationError("Produktive Website benötigt geschützte eigene Verzeichnisse")
+    for path in paths:
+        path.chmod(0o755)
+
+
 def archive_manifest(package, members):
     files = {}
     for member in members:
@@ -87,4 +97,6 @@ def extract_archive(archive, destination, artifact, verify_existing=False):
     expected = {key: artifact[key] for key in ["slug", "commit", "sequence", "source_tree"]} | {"version": 1}
     if json.loads(metadata.read_text()) != expected or not (destination / "index.html").stat().st_size:
         raise DomainConfigurationError("Produktives Archiv gehört nicht zur freigegebenen Website-Version")
-    return tree_manifest(destination)
+    files = tree_manifest(destination)
+    publication_directories(destination)
+    return files

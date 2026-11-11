@@ -5,6 +5,7 @@ server_id="$2"
 ipv4="$3"
 storage="$4"
 test -f "$source_directory/controller/hosting_metrics.py"
+test -f "$source_directory/controller/hosting_resources.py"
 python3 - "$server_id" "$ipv4" <<'PYTHON'
 import ipaddress
 import re
@@ -27,7 +28,9 @@ if test "$server_id" = dashboard && command -v selinuxenabled >/dev/null && seli
         || semanage fcontext -m -t container_file_t '/srv/website-project/hosting-metrics(/.*)?'
     restorecon -RF /srv/website-project/hosting-metrics
 fi
-install -m 0644 -o root -g root "$source_directory/controller/hosting_metrics.py" /opt/website-project/domains/hosting_metrics.py
+for module in hosting_metrics hosting_resources; do
+    install -m 0644 -o root -g root "$source_directory/controller/$module.py" "/opt/website-project/domains/$module.py"
+done
 cat > /etc/website-hosting/metrics.conf <<CONFIGURATION
 HOSTING_SERVER_ID=$server_id
 HOSTING_IPV4=$ipv4

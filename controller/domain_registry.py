@@ -55,7 +55,7 @@ def parse_registry(entries):
         except (ValueError, UnicodeError):
             raise DomainConfigurationError("Domainregister enthält ungültiges JSON") from None
         fields = {"version", "generation", "hostname", "enabled"}
-        if isinstance(record, dict) and record.get("version") in {2, 3}:
+        if isinstance(record, dict) and record.get("version") in (2, 3):
             fields |= {"artifact"}
         if isinstance(record, dict) and record.get("version") == 3:
             fields |= {"server_id", "capacity"}

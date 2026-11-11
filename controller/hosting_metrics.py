@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from hosting_resources import collect_resources
+
 
 def hosted_websites(storage):
     sites = {}
@@ -62,8 +64,9 @@ def collect_metrics(server_id, ipv4, storage):
     free = filesystem.f_bavail * filesystem.f_frsize
     used = (filesystem.f_blocks - filesystem.f_bfree) * filesystem.f_frsize
     websites = hosted_websites(root)
+    network = network_counters()
     return {
-        "version": 1,
+        "version": 2,
         "server_id": server_id,
         "ipv4": ipv4,
         "observed_at": datetime.now(timezone.utc).isoformat(),
@@ -74,7 +77,8 @@ def collect_metrics(server_id, ipv4, storage):
         "free_bytes": free,
         "website_count": len(websites),
         "websites": websites,
-        "network": network_counters(),
+        "network": network,
+        "resources": collect_resources(network["interfaces"]),
     }
 
 

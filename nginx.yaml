@@ -25,6 +25,10 @@ data:
         target-mock-site-02-original.bievjucs-websites.de target-mock-site-02-original;
         default "";
       }
+      map $uri $mock_original_path {
+        / /index.html;
+        default $uri;
+      }
       map $host $production_slug {
         include /etc/nginx/routes/production.map;
         default "";
@@ -110,17 +114,15 @@ data:
       server {
         listen 8080;
         server_name target-mock-site-01-original.bievjucs-websites.de target-mock-site-02-original.bievjucs-websites.de;
-        root /srv/sites/$mock_original_slug/current;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy same-origin always;
         add_header X-Robots-Tag "noindex, nofollow" always;
         add_header Cache-Control "no-store" always;
         location ~ /\. { deny all; }
-        location ~ "^/_releases/(?<original_release>[0-9]{12}-[0-9a-f]{40})/(?<original_asset>.+)$" {
-          alias /srv/sites/$mock_original_slug/releases/$original_release/$original_asset;
-        }
         location / {
-          try_files $uri $uri/ =404;
+          rewrite ^ /static/mock-originals/$mock_original_slug$mock_original_path break;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000;
+          proxy_set_header Host $host;
         }
       }
     }

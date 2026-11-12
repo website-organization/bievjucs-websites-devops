@@ -39,7 +39,7 @@ def saved_artifact(path, artifact, release):
     return True
 
 
-def receive_artifact(artifact, storage, state, capacity=None, record_sha256=None):
+def receive_artifact(artifact, storage, state, capacity=None, record_sha256=None, authorize_cached=True):
     if not artifact_descriptor(artifact):
         raise DomainConfigurationError("Vollständiger produktiver Artefaktnachweis erforderlich")
     root = owned_directory(Path(storage))
@@ -50,6 +50,9 @@ def receive_artifact(artifact, storage, state, capacity=None, record_sha256=None
     manifests = owned_directory(Path(state) / "artifacts", 0o700)
     manifest = manifests / (artifact["slug"] + "-" + name + ".json")
     if saved_artifact(manifest, artifact, release):
+        if authorize_cached:
+            verify_authorization(capacity, record_sha256)
+            check_activation_capacity(capacity, root)
         publication_directories(release)
         return
     recovering = release.exists() or release.is_symlink()

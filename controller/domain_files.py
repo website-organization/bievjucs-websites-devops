@@ -89,12 +89,17 @@ def reconcile_files(records, commit, directory, routing_directory, artifact_stat
     managed = current_routes(path)
     for owner, record in records.items():
         verify_generation(directory, owner, record)
-    for record in records.values():
+    for owner, record in records.items():
         if record["enabled"]:
             storage = os.environ.get("DOMAIN_PRODUCTION_STORAGE_DIRECTORY")
             if not storage or not artifact_state or record.get("version") not in {2, 3}:
                 raise DomainConfigurationError("Produktive Route benötigt getrennten Speicher und einen Artefaktnachweis")
-            receive_artifact(record["artifact"], storage, artifact_state, record.get("capacity"), record_digest(record))
+            previous = read_status(directory, owner)
+            digest = record_digest(record)
+            active = (
+                managed.get(owner) == record["hostname"] and previous and previous["status"] == "APPLIED" and previous.get("record_sha256") == digest
+            )
+            receive_artifact(record["artifact"], storage, artifact_state, record.get("capacity"), digest, authorize_cached=not active)
     routes = {"customer-" + owner: domain_route(record["hostname"]) for owner, record in records.items() if record["enabled"]}
     write_routes(path, routes)
     storage = os.environ.get("DOMAIN_PRODUCTION_STORAGE_DIRECTORY")

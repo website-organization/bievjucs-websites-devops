@@ -8,7 +8,7 @@ from artifact_record import artifact_descriptor
 from domain_registry import DomainConfigurationError
 from production_transfer import saved_artifact
 
-mock_hosts = {f"live-target-mock-site-{number}.bievjucs-websites.de": f"target-mock-site-{number}" for number in ("01", "02")}
+mock_hosts = {f"live-target-mock-site-{number}.bievjucs-websites.de": f"target-mock-site-{number}" for number in ("01", "02", "03")}
 
 
 def protected_directory(path):
@@ -18,7 +18,7 @@ def protected_directory(path):
 
 def retire_mock_site(storage, state, slug):
     if slug not in mock_hosts.values():
-        raise DomainConfigurationError("Nur die zwei festen Mock-Produktivwebsites dürfen zurückgesetzt werden")
+        raise DomainConfigurationError("Nur die drei festen Mock-Produktivwebsites dürfen zurückgesetzt werden")
     root, manifests = Path(storage), Path(state) / "artifacts"
     protected_directory(root)
     site = root / slug

@@ -39,7 +39,7 @@ def valid_hostname(hostname):
         and hostname != "bievjucs-websites.de"
         and (
             not hostname.endswith(".bievjucs-websites.de")
-            or hostname in {"live-target-mock-site-01.bievjucs-websites.de", "live-target-mock-site-02.bievjucs-websites.de"}
+            or hostname in {f"live-target-mock-site-{number}.bievjucs-websites.de" for number in ("01", "02", "03")}
         )
     )
 

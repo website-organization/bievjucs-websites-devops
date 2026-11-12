@@ -23,6 +23,7 @@ data:
       map $host $mock_original_slug {
         target-mock-site-01-original.bievjucs-websites.de target-mock-site-01-original;
         target-mock-site-02-original.bievjucs-websites.de target-mock-site-02-original;
+        target-mock-site-03-original.bievjucs-websites.de target-mock-site-03-original;
         default "";
       }
       map $uri $mock_original_path {
@@ -113,7 +114,9 @@ data:
       }
       server {
         listen 8080;
-        server_name target-mock-site-01-original.bievjucs-websites.de target-mock-site-02-original.bievjucs-websites.de;
+        server_name target-mock-site-01-original.bievjucs-websites.de
+                    target-mock-site-02-original.bievjucs-websites.de
+                    target-mock-site-03-original.bievjucs-websites.de;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy same-origin always;
         add_header X-Robots-Tag "noindex, nofollow" always;

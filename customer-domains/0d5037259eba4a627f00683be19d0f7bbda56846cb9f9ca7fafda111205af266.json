@@ -1,22 +1,22 @@
 {
   "artifact": {
-    "archive_sha256": "af5aa57c64f4ce94ade88b2f2a86e5386a38472128c387013ea0dba669af9b3f",
-    "commit": "8a49ad3c0a8f9a9580cee0d7ee46025154295341",
-    "sequence": 127,
+    "archive_sha256": "10fffc622f5d384131966ab978d613e9bafd365610b29570977ac3b947792769",
+    "commit": "cdc2aecc2ca9f871f15ea2187b12fa0a36c83718",
+    "sequence": 128,
     "slug": "target-mock-site-03",
-    "source_tree": "c44e784d649ab089f4d40ef2c4c2a565029500ac"
+    "source_tree": "501ac0c35effb5a873701dd9867b7442828adcee"
   },
   "capacity": {
-    "artifact_bytes": 42550,
-    "authorization": "7c3cd938ca4ed78699433e4a6bd9e99275d0b2d526133c988b55ae9f8693fe66",
-    "generation": 3,
+    "artifact_bytes": 59835,
+    "authorization": "6ddff461949d35c221c89392c47817b2e4d68b9971817172da0876712ebda878",
+    "generation": 4,
     "policy_version": 2,
-    "reservation_id": 39,
-    "reserved_bytes": 67193964,
+    "reservation_id": 40,
+    "reserved_bytes": 67228534,
     "server_version": 2
   },
   "enabled": true,
-  "generation": 3,
+  "generation": 4,
   "hostname": "live-target-mock-site-03.bievjucs-websites.de",
   "server_id": "server1",
   "version": 3

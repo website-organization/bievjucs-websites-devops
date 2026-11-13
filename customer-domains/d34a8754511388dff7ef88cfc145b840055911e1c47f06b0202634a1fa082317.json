@@ -1,7 +1,9 @@
 {
   "artifact": null,
+  "capacity": null,
   "enabled": false,
-  "generation": 1,
+  "generation": 2,
   "hostname": "www.ihr-unternehmen.de",
-  "version": 2
+  "server_id": "server1",
+  "version": 3
 }

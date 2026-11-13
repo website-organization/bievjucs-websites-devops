@@ -1,22 +1,8 @@
 {
-  "artifact": {
-    "archive_sha256": "03f2e402d12dea9021466fc2e4d7e570653bce27f1a085476d1f3bfd94af9c77",
-    "commit": "e5997be212b25669050b471ec4fae1cd2d880635",
-    "sequence": 124,
-    "slug": "target-mock-site-03",
-    "source_tree": "b49bd9e005c70b2fe52aa7dc290d74977cedd01e"
-  },
-  "capacity": {
-    "artifact_bytes": 78747,
-    "authorization": "bc8d50af93f470bcf22ce40085ead1fcf120c5abf766fa4d2d6ef4f2f9435cb1",
-    "generation": 5,
-    "policy_version": 2,
-    "reservation_id": 37,
-    "reserved_bytes": 67266358,
-    "server_version": 2
-  },
-  "enabled": true,
-  "generation": 5,
+  "artifact": null,
+  "capacity": null,
+  "enabled": false,
+  "generation": 6,
   "hostname": "live-target-mock-site-03.bievjucs-websites.de",
   "server_id": "server1",
   "version": 3

@@ -66,6 +66,14 @@ data:
         add_header Cache-Control $website_cache_control always;
         location = /__health { return 204; }
         error_page 401 403 = /__preview/login;
+        location ^~ /__forms/ {
+          client_max_body_size 32k;
+          limit_req zone=website_preview_login burst=20 nodelay;
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/api/website/forms/;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Proto https;
+        }
         location = /__preview/login {
           limit_req zone=website_preview_login burst=20 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/login;

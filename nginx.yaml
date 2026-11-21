@@ -117,6 +117,7 @@ data:
         }
         location / {
           auth_request /__authorize;
+          absolute_redirect off;
           try_files $uri $uri/ =404;
         }
       }

@@ -42,6 +42,7 @@ data:
       map $production_slug $site_slug { "" $preview_slug; default $production_slug; }
       map $preview_slug $website_mode { "" production; default preview; }
       map $website_mode $robots { preview "noindex, nofollow"; default ""; }
+      map $http_upgrade $project_connection { default upgrade; "" close; }
       map $authorized_slug $served_slug { volatile; "" $site_slug; default $authorized_slug; }
       map $website_mode $auth_rate_key { preview $binary_remote_addr; default ""; }
       map "$status:$uri" $media_content_encoding { ~*^(?:200|206|304):.*\.svgz$ gzip; default ""; }
@@ -70,15 +71,13 @@ data:
           client_max_body_size 32k;
           limit_req zone=website_preview_login burst=20 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/api/website/forms/;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header Host $host; proxy_set_header X-Forwarded-Host $host;
           proxy_set_header X-Forwarded-Proto https;
         }
         location = /__preview/login {
           limit_req zone=website_preview_login burst=20 nodelay;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/login;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header Host $host; proxy_set_header X-Forwarded-Host $host;
           proxy_set_header X-Forwarded-Proto https;
           proxy_set_header X-Website-Slug $preview_slug;
         }
@@ -89,8 +88,7 @@ data:
           add_header Cache-Control "private, no-store" always;
           add_header X-Content-Type-Options nosniff always;
           proxy_pass http://flask.website-dashboard.svc.cluster.local:5000/preview/enter;
-          proxy_set_header Host $host;
-          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header Host $host; proxy_set_header X-Forwarded-Host $host;
           proxy_set_header X-Forwarded-Proto https;
           proxy_set_header X-Website-Slug $preview_slug;
         }
@@ -106,7 +104,7 @@ data:
           proxy_set_header X-Website-Uri $request_uri;
           proxy_set_header Authorization $http_authorization;
         }
-        location ~ /\. { deny all; }
+        location ~ /\. { auth_request /__authorize; try_files /__website_project_only @website_project; }
         location = /favicon.ico {
           auth_request /__authorize;
           try_files $uri =204;
@@ -118,7 +116,17 @@ data:
         location / {
           auth_request /__authorize;
           absolute_redirect off;
-          try_files $uri $uri/ =404;
+          try_files $uri $uri/ @website_project;
+        }
+        location @website_project {
+          if ($authorized_release != working) { return 404; }
+          proxy_pass http://flask.website-dashboard.svc.cluster.local:5002;
+          proxy_http_version 1.1;
+          proxy_set_header Host $host;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection $project_connection;
+          proxy_read_timeout 3600s;
+          proxy_buffering off;
         }
       }
       server {
